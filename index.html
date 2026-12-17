@@ -14,6 +14,7 @@
 .orderCard{background:#fffdf8;border:1px solid #e5cdb9;border-radius:12px;padding:10px;margin:8px 0}
 .orderCard button{width:100%;margin-top:8px}
 .orderStatus{font-size:12px;color:#947363;margin-top:4px;line-height:1.5}
+.economyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.stat{background:#fffdf8;border:1px solid #ead4c3;border-radius:13px;padding:10px}.stat b{display:block;font-size:16px;color:#805348}.xpbar{height:11px;background:#ead8c9;border-radius:20px;overflow:hidden;margin:7px 0}.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e6a4ad,#9fc9a9);border-radius:20px}.stat small{font-size:11px;color:#9b7b6b}
 
 @media(min-width:700px){.app{padding:20px}.playlayout{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.scene{margin-top:12px}.side .panel{margin-top:12px}}
 </style>
@@ -40,9 +41,10 @@
 <div class="playlayout"><div>
 <div class="scene"><canvas id="world" width="720" height="333"></canvas><div class="hud"><span id="roomLabel">☕ Quán</span><span id="peopleLabel">0 người</span></div></div>
 <div class="panel" style="margin-top:10px"><b>☕ Góc nhìn quầy bán hàng</b><div class="actions" style="margin-top:8px"><button id="orderBtn">Gọi món</button><button id="serveBtn">Pha chế</button></div><div id="brewTimer" class="muted">Bạn đang đứng ngay quầy bán hàng.</div></div>
-</div>
+<div class="panel" style="margin-top:10px"><b>🌱 Hồ sơ & kinh nghiệm</b><div class="economyGrid"><div class="stat"><small>CẤP ĐỘ</small><b id="levelText">Lv.1</b></div><div class="stat"><small>SỐ DƯ CỦA BẠN</small><b id="walletText">50.000đ</b></div></div><div class="xpbar"><i id="xpFill"></i></div><div class="tiny" id="xpText">0 / 100 XP</div></div>
 </div>
 <aside class="side">
+<div class="panel"><b>📊 Tài chính quán</b><div class="economyGrid"><div class="stat"><small>DOANH THU</small><b id="revenueText">0đ</b></div><div class="stat"><small>CHI PHÍ</small><b id="costText">0đ</b></div><div class="stat"><small>LỢI NHUẬN</small><b id="profitText">0đ</b></div><div class="stat"><small>LÃI / LỖ</small><b id="marginText">0%</b></div></div><div class="tiny" id="financeNote">Số liệu được lưu theo phòng quán.</div></div>
 <div class="panel"><b>🧾 Đơn hàng</b><div id="ordersList" class="muted" style="margin-top:8px">Chưa có đơn hàng.</div></div>
 <div class="panel"><b>🧁 Nguyên liệu quầy pha chế</b><div class="actions" id="ingredients" style="margin-top:8px"><button class="ingredient active" data-ing="☕ Cà phê">☕ Cà phê</button><button class="ingredient" data-ing="🥛 Sữa">🥛 Sữa</button><button class="ingredient" data-ing="🍓 Dâu">🍓 Dâu</button><button class="ingredient" data-ing="🍵 Matcha">🍵 Matcha</button><button class="ingredient" data-ing="🍯 Mật ong">🍯 Mật ong</button></div><div id="selectedIng" class="muted">Đang chọn: ☕ Cà phê</div></div>
 <div class="panel"><b>💬 Trò chuyện trong phòng</b><div id="chat" class="chatbox" style="margin-top:8px"></div><div class="row"><input id="chatInput" placeholder="Nhắn điều dễ thương..."><button id="sendChat">Gửi</button></div></div>
@@ -58,109 +60,43 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyAmdhsYgyHBCK1baSMXMBGRS-jsiUzJwds",authDomain:"mycaru-711de.firebaseapp.com",databaseURL:"https://mycaru-711de-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mycaru-711de",storageBucket:"mycaru-711de.firebasestorage.app",messagingSenderId:"615368844109",appId:"1:615368844109:web:f6b80733ab91974c4e0d04",measurementId:"G-7LVPDR4L4F"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();
-const $=id=>document.getElementById(id);let me=null,profile=null,roomId=null,roomRef=null,roomData=null,players={},guests=[],selectedIngredient="☕ Cà phê",seat=null,moveTimer=null,star=5,brewBusy=false,positionInitialized=false;
+const $=id=>document.getElementById(id);let me=null,profile=null,roomId=null,roomRef=null,roomData=null,players={},guests=[],selectedIngredient="☕ Cà phê",seat=null,moveTimer=null,star=5,brewBusy=false,positionInitialized=false,progress={level:1,xp:0,wallet:50000};
+const MENU={"☕ Cà phê":{price:18000,cost:6000},"🥛 Sữa":{price:20000,cost:7000},"🍓 Dâu":{price:25000,cost:9000},"🍵 Matcha":{price:28000,cost:10000},"🍯 Mật ong":{price:23000,cost:8000}};
+const money=n=>Math.round(Number(n)||0).toLocaleString("vi-VN")+"đ";
+function xpNeed(level){return Math.min(100000,100+Math.max(0,level-1)*25)}
+function renderProgress(){let lv=Math.max(1,Math.min(1000,Number(progress.level)||1)),xp=Math.max(0,Number(progress.xp)||0),need=xpNeed(lv);while(lv<1000&&xp>=need){xp-=need;lv++;need=xpNeed(lv)}progress.level=lv;progress.xp=lv===1000?0:xp;$("levelText").textContent="Lv."+lv;$("walletText").textContent=money(progress.wallet);$("xpFill").style.width=(lv===1000?100:Math.min(100,xp/need*100))+"%";$("xpText").textContent=lv===1000?"Đã đạt cấp tối đa!":xp.toLocaleString("vi-VN")+" / "+need.toLocaleString("vi-VN")+" XP"}
+async function saveProgress(){if(me)await db.ref("users/"+me.uid+"/progress").set(progress);renderProgress()}
+async function addXP(amount){let need=xpNeed(progress.level);progress.xp=(Number(progress.xp)||0)+amount;while(progress.level<1000&&progress.xp>=need){progress.xp-=need;progress.level++;need=xpNeed(progress.level)}await saveProgress()}
+function renderFinance(){let e=roomData?.economy||{},rev=Number(e.revenue)||0,cost=Number(e.cost)||0,profit=rev-cost;$("revenueText").textContent=money(rev);$("costText").textContent=money(cost);$("profitText").textContent=(profit<0?"−":"")+money(Math.abs(profit));$("marginText").textContent=(rev?((profit/rev)*100).toFixed(1):"0.0")+"%";$("marginText").style.color=profit<0?"#b34d4d":"#568568";}
 const palettes=["#d98c9a","#e3b75f","#8eb8a0","#9b91c8","#c98c62","#80a9b9"];
 function say(id,msg){$(id).textContent=msg}
 function show(which){["auth","lobby","game"].forEach(x=>$(x).classList.toggle("hidden",x!==which))}
 function clean(s){return String(s||"").replace(/[.#$/\[\]]/g,"").slice(0,28)}
-$("signup").onclick=async()=>{try{let name=clean($("displayName").value)||"Bạn mới";let cred=await auth.createUserWithEmailAndPassword($("email").value,$("password").value);await cred.user.updateProfile({displayName:name});await db.ref("users/"+cred.user.uid).set({name,createdAt:Date.now()});say("authMsg","Đăng ký thành công!");}catch(e){say("authMsg",friendly(e))}};
-$("login").onclick=async()=>{try{await auth.signInWithEmailAndPassword($("email").value,$("password").value);say("authMsg","Đăng nhập thành công!")}catch(e){say("authMsg",friendly(e))}};
+function authInput(){return {email:$("email").value.trim().toLowerCase(),password:$("password").value,name:clean($("displayName").value)||"Bạn mới"}}
+function authError(e,mode){const code=e&&e.code?e.code:"unknown";const messages={
+"auth/email-already-in-use":"Email này đã có tài khoản MyCaRu. Hãy chuyển sang Đăng nhập.",
+"auth/invalid-email":"Email không hợp lệ. Hãy kiểm tra lại địa chỉ email.",
+"auth/weak-password":"Mật khẩu quá ngắn. Hãy dùng ít nhất 6 ký tự.",
+"auth/invalid-credential":"Email hoặc mật khẩu không đúng. Nếu quên mật khẩu, hãy dùng chức năng đặt lại mật khẩu.",
+"auth/user-not-found":"Không tìm thấy tài khoản này. Hãy đăng ký trước.",
+"auth/wrong-password":"Mật khẩu không đúng.",
+"auth/too-many-requests":"Bạn thử quá nhiều lần. Hãy chờ một lúc rồi thử lại.",
+"auth/network-request-failed":"Không kết nối được Firebase. Kiểm tra mạng Internet.",
+"auth/operation-not-allowed":"Firebase chưa bật phương thức đăng nhập Email/Mật khẩu.",
+"auth/unauthorized-domain":"Tên miền hiện tại chưa được cho phép trong Firebase Authentication."
+};return (messages[code]||("Firebase báo lỗi: "+code+(e&&e.message?" · "+e.message:"")))}
+$("signup").onclick=async()=>{const v=authInput();if(!v.email||!v.password){say("authMsg","Hãy nhập email và mật khẩu trước.");return}if(v.password.length<6){say("authMsg","Mật khẩu cần ít nhất 6 ký tự.");return}const b=$("signup");b.disabled=true;say("authMsg","Đang tạo tài khoản...");try{const cred=await auth.createUserWithEmailAndPassword(v.email,v.password);await cred.user.updateProfile({displayName:v.name});await db.ref("users/"+cred.user.uid).update({name:v.name,createdAt:Date.now()});say("authMsg","Đăng ký thành công! Đang vào MyCaRu...");}catch(e){say("authMsg",authError(e,"signup"))}finally{b.disabled=false}};
+$("login").onclick=async()=>{const v=authInput();if(!v.email||!v.password){say("authMsg","Hãy nhập email và mật khẩu trước.");return}const b=$("login");b.disabled=true;say("authMsg","Đang đăng nhập...");try{await auth.signInWithEmailAndPassword(v.email,v.password);say("authMsg","Đăng nhập thành công!")}catch(e){say("authMsg",authError(e,"login"))}finally{b.disabled=false}};
 $("logout").onclick=()=>auth.signOut();
-function friendly(e){return ({ "auth/email-already-in-use":"Email đã được đăng ký.","auth/invalid-email":"Email không hợp lệ.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-credential":"Email hoặc mật khẩu chưa đúng.","auth/network-request-failed":"Kiểm tra kết nối mạng."})[e.code]||e.message}
-auth.onAuthStateChanged(async user=>{me=user;if(!user){profile=null;roomId=null;if(roomRef)roomRef.off();roomRef=null;say("status","Chưa đăng nhập");show("auth");return}let snap=await db.ref("users/"+user.uid).once("value");profile=snap.val()||{name:user.displayName||"Bạn mới"};say("status","● "+profile.name);say("welcome","Xin chào "+profile.name+" · Vai trò sẽ do chủ phòng cấp");show(roomId?"game":"lobby")});
+auth.onAuthStateChanged(async user=>{me=user;if(!user){profile=null;progress=null;roomId=null;if(roomRef)roomRef.off();roomRef=null;say("status","Chưa đăng nhập");show("auth");return}try{let snap=await db.ref("users/"+user.uid).once("value");profile=snap.val()||{};const fallbackName=clean(user.displayName||((user.email||"").split("@")[0])||"Bạn mới")||"Bạn mới";profile.name=clean(profile.name||fallbackName)||"Bạn mới";progress=profile.progress||{level:1,xp:0,wallet:50000};await db.ref("users/"+user.uid).update({name:profile.name,progress:progress});profile.progress=progress;renderProgress();say("status","● "+profile.name);say("welcome","Xin chào "+profile.name+" · Vai trò sẽ do chủ phòng cấp");show(roomId?"game":"lobby")}catch(e){profile={name:clean(user.displayName||((user.email||"").split("@")[0])||"Bạn mới")||"Bạn mới"};progress={level:1,xp:0,wallet:50000};say("status","● "+profile.name);say("welcome","Xin chào "+profile.name+" · Vai trò sẽ do chủ phòng cấp");show(roomId?"game":"lobby");say("authMsg","Không tải được hồ sơ Firebase: "+(e.message||e))}});
 function code(){return Math.random().toString(36).slice(2,7).toUpperCase()}
-$("createRoom").onclick=async()=>{if(!me)return;let c=code(),ref=db.ref("rooms").push();roomId=ref.key;let data={name:clean($("cafeName").value)||"MyCaRu Café",code:c,owner:me.uid,createdAt:Date.now(),members:{[me.uid]:{name:profile.name,role:"seller",x:360,y:285,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()}},orders:{},reviews:{},chat:{},joinRequests:{}};try{await ref.set(data);await db.ref("roomCodes/"+c).set(roomId);enterRoom()}catch(e){alert("Chưa tạo được phòng: "+e.message);roomId=null}};
+$("createRoom").onclick=async()=>{if(!me)return;let c=code(),ref=db.ref("rooms").push();roomId=ref.key;let data={name:clean($("cafeName").value)||"MyCaRu Café",code:c,owner:me.uid,createdAt:Date.now(),members:{[me.uid]:{name:clean(profile?.name||me.displayName||(me.email||"").split("@")[0]||"Bạn mới")||"Bạn mới",role:"seller",x:360,y:285,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()}},orders:{},reviews:{},chat:{},joinRequests:{}};try{await ref.set(data);await db.ref("roomCodes/"+c).set(roomId);enterRoom()}catch(e){alert("Chưa tạo được phòng: "+e.message);roomId=null}};
 let joinRequestRef=null,joinRequestHandler=null;
 $("joinRoom").onclick=async()=>{let c=$("roomCode").value.trim().toUpperCase();if(!c)return alert("Hãy nhập mã mời.");try{let s=await db.ref("roomCodes/"+c).once("value");if(!s.exists())return alert("Không tìm thấy mã phòng.");let rid=s.val();let req=db.ref("rooms/"+rid+"/joinRequests/"+me.uid);let prior=await req.once("value");if(prior.exists()&&prior.val()?.status==="pending")return alert("Yêu cầu của bạn đang chờ chủ phòng duyệt.");if(prior.exists()&&prior.val()?.status==="approved"){roomId=rid;enterRoom();return}if(prior.exists())await req.remove();let request={code:c,name:profile.name,at:Date.now()};await req.set(request);say("joinMsg","Đã gửi yêu cầu. Vui lòng chờ chủ phòng duyệt.");$("joinMsg").classList.remove("hidden");if(joinRequestRef&&joinRequestHandler)joinRequestRef.off("value",joinRequestHandler);joinRequestRef=req;joinRequestHandler=async snap=>{let v=snap.val();if(v?.status==="approved"){req.off("value",joinRequestHandler);roomId=rid;try{await req.remove()}catch(e){}enterRoom()}else if(v?.status==="rejected"){req.off("value",joinRequestHandler);say("joinMsg","Chủ phòng chưa chấp nhận yêu cầu. Bạn có thể thử lại bằng mã mời.");}};req.on("value",joinRequestHandler);}catch(e){alert("Không gửi được yêu cầu: "+e.message)}};
-function enterRoom(){roomRef=db.ref("rooms/"+roomId);positionInitialized=true;show("game");roomRef.on("value",s=>{roomData=s.val()||{};players=roomData.members||{};say("roomLabel","☕ "+(roomData.name||"MyCaRu"));say("inviteCode",roomData.code||"");say("peopleLabel",Object.keys(players).length+" người");renderMembers();renderJoinRequests();renderChat();renderReviews();renderOrders();draw()});startGuests();draw()}
+function enterRoom(){roomRef=db.ref("rooms/"+roomId);positionInitialized=true;show("game");roomRef.on("value",s=>{roomData=s.val()||{};players=roomData.members||{};say("roomLabel","☕ "+(roomData.name||"MyCaRu"));say("inviteCode",roomData.code||"");say("peopleLabel",Object.keys(players).length+" người");renderMembers();renderJoinRequests();renderChat();renderReviews();renderOrders();renderFinance();renderProgress();draw()});startGuests();draw()}
 $("leaveRoom").onclick=async()=>{if(roomRef){let wasOwner=roomData?.owner===me.uid;let oldCode=roomData?.code;roomRef.off();if(wasOwner){await db.ref("roomCodes/"+oldCode).remove();await roomRef.remove()}else{await roomRef.child("members/"+me.uid).remove()}}roomId=null;roomRef=null;roomData=null;players={};show("lobby")};
 $("copyCode").onclick=()=>navigator.clipboard?.writeText($("inviteCode").textContent).then(()=>alert("Đã sao chép mã phòng!")).catch(()=>alert("Mã phòng: "+$("inviteCode").textContent));
 function renderMembers(){let list=Object.entries(players);$("members").innerHTML=list.map(([uid,p])=>`<div>● ${esc(p.name)} <span class="tiny">(${p.role==="seller"?"Người bán":"Khách hàng"})</span>${uid===roomData?.owner?" · 👑 Chủ phòng":""}</div>`).join("")||"Chưa có thành viên."}
 function renderJoinRequests(){let box=$("joinRequestsPanel"),target=$("joinRequests");if(roomData?.owner!==me.uid){box.classList.add("hidden");return}box.classList.remove("hidden");let reqs=Object.entries(roomData?.joinRequests||{}).filter(([uid,r])=>!r.status);target.innerHTML=reqs.map(([uid,r])=>`<div class="panel" style="margin:7px 0;padding:10px"><b>${esc(r.name||"Người chơi")}</b><div class="tiny">Mã: ${esc(r.code||"")}</div><label class="tiny">Chọn vai trò</label><select data-role-for="${esc(uid)}"><option value="customer">Khách hàng</option><option value="seller">Người bán</option></select><div class="grid2"><button data-approve="${esc(uid)}">Duyệt</button><button data-reject="${esc(uid)}" style="background:#9a8580">Từ chối</button></div></div>`).join("")||"Không có yêu cầu mới.";target.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>approveJoin(b.dataset.approve,target.querySelector(`[data-role-for="${CSS.escape(b.dataset.approve)}"]`).value));target.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>rejectJoin(b.dataset.reject))}
 async function approveJoin(uid,role){if(roomData?.owner!==me.uid)return;let req=roomData.joinRequests?.[uid];if(!req)return;try{await roomRef.child("members/"+uid).set({name:req.name||"Người chơi",role:role,x:360,y:285,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()});await roomRef.child("joinRequests/"+uid).update({status:"approved"});}catch(e){alert("Không duyệt được: "+e.message)}}
-async function rejectJoin(uid){if(roomData?.owner!==me.uid)return;try{await roomRef.child("joinRequests/"+uid).update({status:"rejected"})}catch(e){alert("Không từ chối được: "+e.message)}}
-function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("sendChat").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
-async function sendChat(){let t=$("chatInput").value.trim();if(!t||!roomRef)return;try{await roomRef.child("chat").push({name:profile.name,text:t.slice(0,180),uid:me.uid,at:Date.now()});sfx("chat");$("chatInput").value=""}catch(e){alert("Không gửi được tin nhắn: "+e.message)}}
-function renderChat(){let arr=Object.values(roomData?.chat||{}).slice(-35);$("chat").innerHTML=arr.map(m=>`<div class="msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join("");$("chat").scrollTop=$("chat").scrollHeight}
-document.querySelectorAll("[data-ing]").forEach(b=>b.onclick=()=>{selectedIngredient=b.dataset.ing;document.querySelectorAll("[data-ing]").forEach(x=>x.classList.toggle("active",x===b));say("selectedIng","Đang chọn: "+selectedIngredient)});
-$("orderBtn").onclick=async()=>{if(players[me.uid]?.role!=="customer")return alert("Chỉ khách hàng mới có thể gọi món.");try{await roomRef.child("orders").push({uid:me.uid,name:profile.name,item:selectedIngredient+" đặc biệt",status:"pending",at:Date.now()});say("brewTimer","🧾 Đã gửi món! Người bán sẽ pha chế và giao tận bàn.");}catch(e){alert("Chưa gửi được đơn: "+e.message)}};
-function renderOrders(){
- const list=Object.entries(roomData?.orders||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
- const seller=players[me.uid]?.role==="seller";
- const visible=list.filter(([id,o])=>seller||o.uid===me.uid);
- $("ordersList").innerHTML=visible.length?visible.map(([id,o])=>{
-  const status=o.status==="pending"?"⏳ Đang chờ pha chế":o.status==="ready"?"☕ Đã pha xong · Chờ giao":"✅ Đã giao cho khách";
-  let action="";
-  if(seller&&o.status==="pending")action=`<button data-brew-order="${esc(id)}">☕ Pha đơn này</button>`;
-  if(seller&&o.status==="ready")action=`<button data-deliver-order="${esc(id)}">🛎️ Giao món cho ${esc(o.name||"khách")}</button>`;
-  return `<div class="orderCard"><b>${esc(o.item||"Món uống")}</b><div class="orderStatus">Khách: ${esc(o.name||"Người chơi")} · ${status}</div>${action}</div>`;
- }).join(""):"Chưa có đơn hàng của bạn.";
- $("ordersList").querySelectorAll("[data-brew-order]").forEach(b=>b.onclick=()=>brewOrder(b.dataset.brewOrder));
- $("ordersList").querySelectorAll("[data-deliver-order]").forEach(b=>b.onclick=()=>deliverOrder(b.dataset.deliverOrder));
-}
-async function brewOrder(id){
- if(players[me.uid]?.role!=="seller"||brewBusy)return;
- const order=roomData?.orders?.[id];if(!order||order.status!=="pending")return;
- brewBusy=true;const secs=3+Math.floor(Math.random()*3);
- try{for(let n=secs;n>0;n--){say("brewTimer",`☕ Đang pha ${order.item}... ${n} giây`);await new Promise(r=>setTimeout(r,1000))}
- await roomRef.child("orders/"+id).update({status:"ready",servedBy:profile.name});
- say("brewTimer","✨ Pha xong rồi! Vào mục Đơn hàng và bấm Giao món cho khách.");
- }catch(e){alert("Không cập nhật được đơn: "+e.message)}
- finally{brewBusy=false}
-}
-async function deliverOrder(id){
- if(players[me.uid]?.role!=="seller")return;
- const order=roomData?.orders?.[id];if(!order||order.status!=="ready")return;
- try{await roomRef.child("orders/"+id).update({status:"delivered",deliveredBy:profile.name,deliveredAt:Date.now()});sfx("deliver");say("brewTimer","💗 Đã giao món cho "+(order.name||"khách")+"!")}
- catch(e){alert("Chưa giao được món: "+e.message)}
-}
-$("serveBtn").onclick=()=>{if(players[me.uid]?.role!=="seller")return alert("Chỉ người bán mới pha chế.");const pending=Object.entries(roomData?.orders||{}).find(([id,o])=>o.status==="pending");if(!pending)return alert("Chưa có đơn chờ pha chế. Khách hãy gọi món trước nhé.");brewOrder(pending[0])};
-$("starPicker").onclick=e=>{let r=e.target.getBoundingClientRect(),n=Math.max(1,Math.min(5,Math.ceil((e.clientX-r.left)/ (r.width/5))));star=n;$("starPicker").textContent="★".repeat(n)+"☆".repeat(5-n)};
-$("sendReview").onclick=()=>{let text=$("reviewText").value.trim();roomRef.child("reviews").push({name:profile.name,uid:me.uid,stars:star,text:text.slice(0,200),at:Date.now()});$("reviewText").value="";alert("Cảm ơn bạn đã đánh giá quán!")};
-function renderReviews(){let arr=Object.values(roomData?.reviews||{}).slice(-5);$("reviews").innerHTML=arr.map(r=>`<div class="msg">${"★".repeat(r.stars||5)}${"☆".repeat(5-(r.stars||5))} · <b>${esc(r.name)}</b><br>${esc(r.text||"Rất dễ thương!")}</div>`).join("")||"Chưa có đánh giá."}
-function stopMove(){if(moveTimer){clearInterval(moveTimer);moveTimer=null}}
-function updateMy(obj){if(roomRef)roomRef.child("members/"+me.uid).update(obj)}
-const canvas=$("world"),ctx=canvas.getContext("2d");
-function round(x,y,w,h,r,c,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
-const cafeBackdrop=new Image();
-cafeBackdrop.src="cafe_counter_view.jpg";
-cafeBackdrop.onload=()=>draw();
-function draw(){
- if(!ctx)return;
- ctx.clearRect(0,0,720,333);
- if(cafeBackdrop.complete&&cafeBackdrop.naturalWidth){
-  ctx.drawImage(cafeBackdrop,0,0,720,333);
- }else{
-  let g=ctx.createLinearGradient(0,0,0,333);
-  g.addColorStop(0,"#d9e5e8");g.addColorStop(1,"#f2d9bd");
-  ctx.fillStyle=g;ctx.fillRect(0,0,720,333);
-  ctx.fillStyle="#765447";ctx.font="bold 22px system-ui";
-  ctx.textAlign="center";ctx.fillText("MyCaRu · Cozy Cafe",360,165);
- }
- // Keep the camera fixed behind the counter. Other players appear as guests in the seating area.
- const seats=[[205,214],[315,205],[430,214],[545,208]];
- let visitors=Object.entries(players).filter(([uid])=>uid!==me?.uid);
- visitors.forEach(([uid,p],i)=>{
-  let s=seats[i%seats.length];
-  drawPerson(s[0],s[1],p.color||palettes[i%palettes.length],p.name||"Khách",true,false);
- });
- guests.slice(0,Math.max(0,4-visitors.length)).forEach((p,i)=>{
-  let s=seats[(i+visitors.length)%seats.length];
-  drawPerson(s[0],s[1],p.color||palettes[i%palettes.length],p.name||"Khách",true,false);
- });
- ctx.textAlign="left";
-}
-function drawPerson(x,y,color,name,sitting,isMe){ctx.save();ctx.fillStyle="#00000018";ctx.beginPath();ctx.ellipse(x,y+14,18,6,0,0,Math.PI*2);ctx.fill();if(sitting){round(x-15,y-6,30,19,8,"#9d6a4f")}round(x-12,y-27,24,28,9,color,"#86584b");ctx.beginPath();ctx.arc(x,y-37,13,0,Math.PI*2);ctx.fillStyle="#f7cbb0";ctx.fill();ctx.fillStyle="#65433b";ctx.beginPath();ctx.arc(x-4,y-39,2,0,7);ctx.arc(x+4,y-39,2,0,7);ctx.fill();ctx.fillStyle="#6b4540";ctx.font="11px system-ui";ctx.textAlign="center";ctx.fillText((isMe?"★ ":"")+name.slice(0,12),x,y-55);ctx.restore()}
-function startGuests(){guests=[];let names=["Miu","Hana","Bảo","Mochi","Luna","Sữa"];let i=0;setInterval(()=>{if(!roomId||guests.length>=4)return;let n=names[i++%names.length];guests.push({x:55+Math.random()*600,y:300+Math.random()*120,color:palettes[i%palettes.length],name:n,sitting:false,life:0});draw()},7000);setInterval(()=>{guests.forEach(g=>{g.life++;if(g.life%3===0)g.sitting=!g.sitting;if(g.life>18)g.leave=true});guests=guests.filter(g=>!g.leave);draw()},3500)}
-
-let audioCtx=null,musicOn=false,soundOn=true,musicTimer=null,musicStep=0;
-function audioReady(){try{if(!audioCtx){let A=window.AudioContext||window.webkitAudioContext;audioCtx=new A()}if(audioCtx.state==="suspended")audioCtx.resume();return true}catch(e){return false}}
-function tone(freq,duration=.35,volume=.035,type="sine",delay=0){if(!audioCtx||!soundOn)return;let t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.03)}
-function sfx(kind){if(!audioReady()||!soundOn)return;let notes={tap:[660],order:[784,988],brew:[523,659,784],deliver:[659,784,1047],chat:[587,784]}[kind]||[660];notes.forEach((n,i)=>tone(n,.22,.045,"sine",i*.11))}
-const melody=[523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46,523.25,587.33,659.25,523.25,440,523.25,659.25,587.33];
-function musicTick(){if(!musicOn||!audioCtx)return;let n=melody[musicStep%melody.length];tone(n,.62,.018,"sine");if(musicStep%4===0)tone(n/2,.9,.009,"triangle");musicStep++;musicTimer=setTimeout(musicTick,650)}
-function setMusic(on){musicOn=on;$('musicBtn').textContent=on?"♫ Nhạc: Bật":"♫ Nhạc: Tắt";if(on){if(audioReady())musicTick()}else if(musicTimer){clearTimeout(musicTimer);musicTimer=null}}
-$('musicBtn').onclick=()=>{audioReady();setMusic(!musicOn);sfx('tap')};$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?"🔔 Âm thanh: Bật":"🔕 Âm thanh: Tắt";if(soundOn)sfx('tap')};
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&musicTimer){clearTimeout(musicTimer);musicTimer=null}else if(!document.hidden&&musicOn&&audioReady())musicTick()});
-</script></body></html>
+async function rejectJoin
