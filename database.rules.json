@@ -58,8 +58,8 @@
         },
         "orders": {
           "$order": {
-            ".write": "auth != null && (( !data.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).child('role').val() === 'customer' && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending') || (data.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).child('role').val() === 'seller' && data.child('status').val() === 'pending' && newData.child('status').val() === 'ready' && newData.child('uid').val() === data.child('uid').val()))",
-            ".validate": "newData.hasChildren(['uid','name','item','status','at']) && newData.child('name').isString() && newData.child('item').isString() && newData.child('status').val().matches(/^(pending|ready)$/) && newData.child('at').isNumber()"
+            ".write": "auth != null && (( !data.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).child('role').val() === 'customer' && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending') || (data.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).child('role').val() === 'seller' && ((data.child('status').val() === 'pending' && newData.child('status').val() === 'ready') || (data.child('status').val() === 'ready' && newData.child('status').val() === 'delivered')) && newData.child('uid').val() === data.child('uid').val()))",
+            ".validate": "newData.hasChildren(['uid','name','item','status','at']) && newData.child('name').isString() && newData.child('item').isString() && newData.child('status').val().matches(/^(pending|ready|delivered)$/) && newData.child('at').isNumber()"
           }
         }
       }

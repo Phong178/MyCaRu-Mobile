@@ -8,11 +8,18 @@
 <style>
 :root{--ink:#583b38;--cream:#fff8ed;--pink:#efb9bb;--wood:#b9784d;--mint:#b9d7c2}
 *{box-sizing:border-box}body{margin:0;background:#f4e4d5;color:var(--ink);font-family:system-ui,-apple-system,sans-serif}button,input,select{font:inherit}button{border:0;border-radius:14px;padding:12px 15px;background:#8c5a4b;color:white;font-weight:700;box-shadow:0 3px 0 #603d35;cursor:pointer}button:disabled{opacity:.5}input,select{width:100%;padding:13px;border:1px solid #d7b8a4;border-radius:12px;background:#fffdf8;color:#563d38;margin:5px 0 10px}.app{max-width:900px;margin:auto;min-height:100dvh;padding:12px}.top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff8eddd;padding:10px 14px;border:2px solid #d8b79d;border-radius:18px;box-shadow:0 4px 12px #78513a20}.brand{font-weight:900;font-size:22px;letter-spacing:.5px}.pill{background:#f4e2d1;padding:7px 10px;border-radius:20px;font-size:12px}.panel{background:#fff8ed;border:2px solid #d9bba4;border-radius:20px;padding:16px;box-shadow:0 5px 14px #79503a18;margin-top:12px}.hidden{display:none!important}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.muted{color:#9b7b6b;font-size:13px}.scene{position:relative;margin-top:12px;border:4px solid #a96f50;border-radius:20px;overflow:hidden;background:#f6e5cf;box-shadow:0 6px 0 #83533f}.scene canvas{display:block;width:100%;height:auto;touch-action:none}.hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}.hud span{background:#fff8eddf;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:800}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;min-width:100px}.chatbox{height:145px;overflow:auto;background:#fffdf8;border-radius:12px;padding:8px;border:1px solid #ead4c3;font-size:13px}.msg{padding:4px 0;border-bottom:1px dashed #ead4c3}.row{display:flex;gap:6px}.row input{flex:1}.stars{font-size:26px;color:#e9a83d;letter-spacing:3px}.ingredient{background:#f6e6d3;color:#67483d;border:1px solid #dfc2a8;box-shadow:none}.ingredient.active{background:#e8b6a8}.menuitem{display:flex;justify-content:space-between;padding:8px;border-bottom:1px dashed #e2c9b5}.notice{background:#f8e9d8;padding:10px;border-radius:12px;font-size:13px}.tiny{font-size:11px;color:#9a7b6c}.modalTitle{margin:0 0 8px;font-size:20px}
+.dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.dpad button{min-height:58px;font-size:23px;touch-action:none;user-select:none;-webkit-user-select:none;padding:8px}
+.dpad .blank{visibility:hidden}
+.orderCard{background:#fffdf8;border:1px solid #e5cdb9;border-radius:12px;padding:10px;margin:8px 0}
+.orderCard button{width:100%;margin-top:8px}
+.orderStatus{font-size:12px;color:#947363;margin-top:4px;line-height:1.5}
+
 @media(min-width:700px){.app{padding:20px}.playlayout{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.scene{margin-top:12px}.side .panel{margin-top:12px}}
 </style>
 </head>
 <body><main class="app">
-<header class="top"><div><div class="brand">🌷 MyCaRu</div><div class="muted">A little café, a lovely world</div></div><span class="pill" id="status">Chưa đăng nhập</span></header>
+<header class="top"><div><div class="brand">🌷 MyCaRu</div><div class="muted">A little café, a lovely world</div></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="musicBtn" class="ingredient" style="padding:7px 9px;font-size:12px">♫ Nhạc: Tắt</button><button id="soundBtn" class="ingredient" style="padding:7px 9px;font-size:12px">🔔 Âm thanh: Bật</button><span class="pill" id="status">Chưa đăng nhập</span></div></header>
 <section id="auth" class="panel">
 <h2 class="modalTitle">Chào mừng đến MyCaRu ☕</h2><p class="muted">Tạo tài khoản hoặc đăng nhập để vào quán cùng bạn bè.</p>
 <label>Email</label><input id="email" type="email" placeholder="ban@email.com" autocomplete="email">
@@ -32,17 +39,18 @@
 <section id="game" class="hidden">
 <div class="playlayout"><div>
 <div class="scene"><canvas id="world" width="720" height="500"></canvas><div class="hud"><span id="roomLabel">☕ Quán</span><span id="peopleLabel">0 người</span></div></div>
-<div class="controls"><div class="panel" style="margin:0"><b>🕹️ Di chuyển</b><div class="grid2" style="margin-top:8px"><button class="ingredient" data-move="up">↑</button><button class="ingredient" data-move="down">↓</button><button class="ingredient" data-move="left">←</button><button class="ingredient" data-move="right">→</button></div><div class="tiny">Bạn cũng có thể chạm trực tiếp lên sàn để đi tới.</div></div>
-<div class="panel" style="margin:0"><b>☕ Thao tác</b><div class="actions" style="margin-top:8px"><button id="sitBtn">Ngồi / đứng</button><button id="orderBtn">Gọi món</button><button id="serveBtn">Pha chế</button></div><div id="brewTimer" class="muted">Thời gian pha: 3–5 giây</div></div></div>
+<div class="panel" style="margin-top:10px"><b>☕ Quầy phục vụ</b><div class="actions" style="margin-top:8px"><button id="orderBtn">Gọi món</button><button id="serveBtn">Pha chế</button></div><div id="brewTimer" class="muted">Bạn đang đứng ngay quầy bán hàng.</div></div>
+</div>
 </div>
 <aside class="side">
+<div class="panel"><b>🧾 Đơn hàng</b><div id="ordersList" class="muted" style="margin-top:8px">Chưa có đơn hàng.</div></div>
 <div class="panel"><b>🧁 Nguyên liệu quầy pha chế</b><div class="actions" id="ingredients" style="margin-top:8px"><button class="ingredient active" data-ing="☕ Cà phê">☕ Cà phê</button><button class="ingredient" data-ing="🥛 Sữa">🥛 Sữa</button><button class="ingredient" data-ing="🍓 Dâu">🍓 Dâu</button><button class="ingredient" data-ing="🍵 Matcha">🍵 Matcha</button><button class="ingredient" data-ing="🍯 Mật ong">🍯 Mật ong</button></div><div id="selectedIng" class="muted">Đang chọn: ☕ Cà phê</div></div>
 <div class="panel"><b>💬 Trò chuyện trong phòng</b><div id="chat" class="chatbox" style="margin-top:8px"></div><div class="row"><input id="chatInput" placeholder="Nhắn điều dễ thương..."><button id="sendChat">Gửi</button></div></div>
 <div class="panel"><b>⭐ Đánh giá quán</b><div class="stars" id="starPicker">☆☆☆☆☆</div><input id="reviewText" placeholder="Để lại lời nhắn cho chủ quán"><button id="sendReview" style="width:100%">Gửi đánh giá</button><div id="reviews" class="muted" style="margin-top:8px">Chưa có đánh giá.</div></div>
 <div class="panel"><b>👥 Người trong quán</b><div id="members" class="muted"></div><div id="joinRequestsPanel" class="hidden" style="margin-top:12px"><b>📨 Yêu cầu tham gia</b><div id="joinRequests" class="muted"></div></div><div class="notice" style="margin-top:8px">Mã mời: <b id="inviteCode"></b> <button id="copyCode" style="padding:6px 10px">Sao chép</button></div><button id="leaveRoom" style="width:100%;margin-top:10px;background:#9a8580">Rời phòng</button></div>
 </aside></div>
 </section>
-<p class="tiny" style="text-align:center;margin:18px 0">MyCaRu prototype · Âm thanh nền giai điệu tự tạo · Không sử dụng nhạc có bản quyền</p>
+<p class="tiny" style="text-align:center;margin:18px 0">MyCaRu · Nhạc nền nhẹ nhàng và hiệu ứng âm thanh tự tạo · Có thể bật/tắt ở phía trên</p>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -50,7 +58,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyAmdhsYgyHBCK1baSMXMBGRS-jsiUzJwds",authDomain:"mycaru-711de.firebaseapp.com",databaseURL:"https://mycaru-711de-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mycaru-711de",storageBucket:"mycaru-711de.firebasestorage.app",messagingSenderId:"615368844109",appId:"1:615368844109:web:f6b80733ab91974c4e0d04",measurementId:"G-7LVPDR4L4F"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();
-const $=id=>document.getElementById(id);let me=null,profile=null,roomId=null,roomRef=null,roomData=null,players={},guests=[],selectedIngredient="☕ Cà phê",seat=null,moveTimer=null,star=5,brewBusy=false;
+const $=id=>document.getElementById(id);let me=null,profile=null,roomId=null,roomRef=null,roomData=null,players={},guests=[],selectedIngredient="☕ Cà phê",seat=null,moveTimer=null,star=5,brewBusy=false,positionInitialized=false;
 const palettes=["#d98c9a","#e3b75f","#8eb8a0","#9b91c8","#c98c62","#80a9b9"];
 function say(id,msg){$(id).textContent=msg}
 function show(which){["auth","lobby","game"].forEach(x=>$(x).classList.toggle("hidden",x!==which))}
@@ -61,29 +69,57 @@ $("logout").onclick=()=>auth.signOut();
 function friendly(e){return ({ "auth/email-already-in-use":"Email đã được đăng ký.","auth/invalid-email":"Email không hợp lệ.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-credential":"Email hoặc mật khẩu chưa đúng.","auth/network-request-failed":"Kiểm tra kết nối mạng."})[e.code]||e.message}
 auth.onAuthStateChanged(async user=>{me=user;if(!user){profile=null;roomId=null;if(roomRef)roomRef.off();roomRef=null;say("status","Chưa đăng nhập");show("auth");return}let snap=await db.ref("users/"+user.uid).once("value");profile=snap.val()||{name:user.displayName||"Bạn mới"};say("status","● "+profile.name);say("welcome","Xin chào "+profile.name+" · Vai trò sẽ do chủ phòng cấp");show(roomId?"game":"lobby")});
 function code(){return Math.random().toString(36).slice(2,7).toUpperCase()}
-$("createRoom").onclick=async()=>{if(!me)return;let c=code(),ref=db.ref("rooms").push();roomId=ref.key;let data={name:clean($("cafeName").value)||"MyCaRu Café",code:c,owner:me.uid,createdAt:Date.now(),members:{[me.uid]:{name:profile.name,role:"seller",x:350,y:390,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()}},orders:{},reviews:{},chat:{},joinRequests:{}};try{await ref.set(data);await db.ref("roomCodes/"+c).set(roomId);enterRoom()}catch(e){alert("Chưa tạo được phòng: "+e.message);roomId=null}};
+$("createRoom").onclick=async()=>{if(!me)return;let c=code(),ref=db.ref("rooms").push();roomId=ref.key;let data={name:clean($("cafeName").value)||"MyCaRu Café",code:c,owner:me.uid,createdAt:Date.now(),members:{[me.uid]:{name:profile.name,role:"seller",x:360,y:285,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()}},orders:{},reviews:{},chat:{},joinRequests:{}};try{await ref.set(data);await db.ref("roomCodes/"+c).set(roomId);enterRoom()}catch(e){alert("Chưa tạo được phòng: "+e.message);roomId=null}};
 let joinRequestRef=null,joinRequestHandler=null;
 $("joinRoom").onclick=async()=>{let c=$("roomCode").value.trim().toUpperCase();if(!c)return alert("Hãy nhập mã mời.");try{let s=await db.ref("roomCodes/"+c).once("value");if(!s.exists())return alert("Không tìm thấy mã phòng.");let rid=s.val();let req=db.ref("rooms/"+rid+"/joinRequests/"+me.uid);let prior=await req.once("value");if(prior.exists()&&prior.val()?.status==="pending")return alert("Yêu cầu của bạn đang chờ chủ phòng duyệt.");if(prior.exists()&&prior.val()?.status==="approved"){roomId=rid;enterRoom();return}if(prior.exists())await req.remove();let request={code:c,name:profile.name,at:Date.now()};await req.set(request);say("joinMsg","Đã gửi yêu cầu. Vui lòng chờ chủ phòng duyệt.");$("joinMsg").classList.remove("hidden");if(joinRequestRef&&joinRequestHandler)joinRequestRef.off("value",joinRequestHandler);joinRequestRef=req;joinRequestHandler=async snap=>{let v=snap.val();if(v?.status==="approved"){req.off("value",joinRequestHandler);roomId=rid;try{await req.remove()}catch(e){}enterRoom()}else if(v?.status==="rejected"){req.off("value",joinRequestHandler);say("joinMsg","Chủ phòng chưa chấp nhận yêu cầu. Bạn có thể thử lại bằng mã mời.");}};req.on("value",joinRequestHandler);}catch(e){alert("Không gửi được yêu cầu: "+e.message)}};
-function enterRoom(){roomRef=db.ref("rooms/"+roomId);show("game");roomRef.on("value",s=>{roomData=s.val()||{};players=roomData.members||{};say("roomLabel","☕ "+(roomData.name||"MyCaRu"));say("inviteCode",roomData.code||"");say("peopleLabel",Object.keys(players).length+" người");renderMembers();renderJoinRequests();renderChat();renderReviews();draw()});startGuests();draw()}
+function enterRoom(){roomRef=db.ref("rooms/"+roomId);positionInitialized=false;show("game");roomRef.on("value",s=>{roomData=s.val()||{};players=roomData.members||{};if(!positionInitialized&&me&&players[me.uid]){positionInitialized=true;let p=players[me.uid];if(p.x!==360||p.y!==285)roomRef.child("members/"+me.uid).update({x:360,y:285,sitting:false});}say("roomLabel","☕ "+(roomData.name||"MyCaRu"));say("inviteCode",roomData.code||"");say("peopleLabel",Object.keys(players).length+" người");renderMembers();renderJoinRequests();renderChat();renderReviews();renderOrders();draw()});startGuests();draw()}
 $("leaveRoom").onclick=async()=>{if(roomRef){let wasOwner=roomData?.owner===me.uid;let oldCode=roomData?.code;roomRef.off();if(wasOwner){await db.ref("roomCodes/"+oldCode).remove();await roomRef.remove()}else{await roomRef.child("members/"+me.uid).remove()}}roomId=null;roomRef=null;roomData=null;players={};show("lobby")};
 $("copyCode").onclick=()=>navigator.clipboard?.writeText($("inviteCode").textContent).then(()=>alert("Đã sao chép mã phòng!")).catch(()=>alert("Mã phòng: "+$("inviteCode").textContent));
 function renderMembers(){let list=Object.entries(players);$("members").innerHTML=list.map(([uid,p])=>`<div>● ${esc(p.name)} <span class="tiny">(${p.role==="seller"?"Người bán":"Khách hàng"})</span>${uid===roomData?.owner?" · 👑 Chủ phòng":""}</div>`).join("")||"Chưa có thành viên."}
 function renderJoinRequests(){let box=$("joinRequestsPanel"),target=$("joinRequests");if(roomData?.owner!==me.uid){box.classList.add("hidden");return}box.classList.remove("hidden");let reqs=Object.entries(roomData?.joinRequests||{}).filter(([uid,r])=>!r.status);target.innerHTML=reqs.map(([uid,r])=>`<div class="panel" style="margin:7px 0;padding:10px"><b>${esc(r.name||"Người chơi")}</b><div class="tiny">Mã: ${esc(r.code||"")}</div><label class="tiny">Chọn vai trò</label><select data-role-for="${esc(uid)}"><option value="customer">Khách hàng</option><option value="seller">Người bán</option></select><div class="grid2"><button data-approve="${esc(uid)}">Duyệt</button><button data-reject="${esc(uid)}" style="background:#9a8580">Từ chối</button></div></div>`).join("")||"Không có yêu cầu mới.";target.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>approveJoin(b.dataset.approve,target.querySelector(`[data-role-for="${CSS.escape(b.dataset.approve)}"]`).value));target.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>rejectJoin(b.dataset.reject))}
-async function approveJoin(uid,role){if(roomData?.owner!==me.uid)return;let req=roomData.joinRequests?.[uid];if(!req)return;try{await roomRef.child("members/"+uid).set({name:req.name||"Người chơi",role:role,x:360,y:400,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()});await roomRef.child("joinRequests/"+uid).update({status:"approved"});}catch(e){alert("Không duyệt được: "+e.message)}}
+async function approveJoin(uid,role){if(roomData?.owner!==me.uid)return;let req=roomData.joinRequests?.[uid];if(!req)return;try{await roomRef.child("members/"+uid).set({name:req.name||"Người chơi",role:role,x:360,y:285,color:palettes[Math.floor(Math.random()*palettes.length)],joinedAt:Date.now()});await roomRef.child("joinRequests/"+uid).update({status:"approved"});}catch(e){alert("Không duyệt được: "+e.message)}}
 async function rejectJoin(uid){if(roomData?.owner!==me.uid)return;try{await roomRef.child("joinRequests/"+uid).update({status:"rejected"})}catch(e){alert("Không từ chối được: "+e.message)}}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("sendChat").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
-async function sendChat(){let t=$("chatInput").value.trim();if(!t||!roomRef)return;try{await roomRef.child("chat").push({name:profile.name,text:t.slice(0,180),uid:me.uid,at:Date.now()});$("chatInput").value=""}catch(e){alert("Không gửi được tin nhắn: "+e.message)}}
+async function sendChat(){let t=$("chatInput").value.trim();if(!t||!roomRef)return;try{await roomRef.child("chat").push({name:profile.name,text:t.slice(0,180),uid:me.uid,at:Date.now()});sfx("chat");$("chatInput").value=""}catch(e){alert("Không gửi được tin nhắn: "+e.message)}}
 function renderChat(){let arr=Object.values(roomData?.chat||{}).slice(-35);$("chat").innerHTML=arr.map(m=>`<div class="msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join("");$("chat").scrollTop=$("chat").scrollHeight}
 document.querySelectorAll("[data-ing]").forEach(b=>b.onclick=()=>{selectedIngredient=b.dataset.ing;document.querySelectorAll("[data-ing]").forEach(x=>x.classList.toggle("active",x===b));say("selectedIng","Đang chọn: "+selectedIngredient)});
-$("orderBtn").onclick=()=>{if(players[me.uid]?.role==="seller")return alert("Người bán hãy chọn Pha chế để xử lý đơn.");roomRef.child("orders").push({uid:me.uid,name:profile.name,item:selectedIngredient+" đặc biệt",status:"pending",at:Date.now()});alert("Đã gửi yêu cầu món "+selectedIngredient+"!")};
-$("serveBtn").onclick=async()=>{if(players[me.uid]?.role!=="seller")return alert("Chỉ người được chủ phòng cấp vai trò Người bán mới pha chế.");if(brewBusy)return;brewBusy=true;let secs=3+Math.floor(Math.random()*3);say("brewTimer","Đang pha "+selectedIngredient+" · "+secs+" giây");for(let n=secs;n>0;n--){say("brewTimer","☕ Đang pha chế... "+n+" giây");await new Promise(r=>setTimeout(r,1000))}let pending=Object.entries(roomData?.orders||{}).find(([k,v])=>v.status==="pending");if(pending)await roomRef.child("orders/"+pending[0]).update({status:"ready",servedBy:profile.name});say("brewTimer","✨ Hoàn thành!");brewBusy=false};
+$("orderBtn").onclick=async()=>{if(players[me.uid]?.role!=="customer")return alert("Chỉ khách hàng mới có thể gọi món.");try{await roomRef.child("orders").push({uid:me.uid,name:profile.name,item:selectedIngredient+" đặc biệt",status:"pending",at:Date.now()});say("brewTimer","🧾 Đã gửi món! Người bán sẽ pha chế và giao tận bàn.");}catch(e){alert("Chưa gửi được đơn: "+e.message)}};
+function renderOrders(){
+ const list=Object.entries(roomData?.orders||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+ const seller=players[me.uid]?.role==="seller";
+ const visible=list.filter(([id,o])=>seller||o.uid===me.uid);
+ $("ordersList").innerHTML=visible.length?visible.map(([id,o])=>{
+  const status=o.status==="pending"?"⏳ Đang chờ pha chế":o.status==="ready"?"☕ Đã pha xong · Chờ giao":"✅ Đã giao cho khách";
+  let action="";
+  if(seller&&o.status==="pending")action=`<button data-brew-order="${esc(id)}">☕ Pha đơn này</button>`;
+  if(seller&&o.status==="ready")action=`<button data-deliver-order="${esc(id)}">🛎️ Giao món cho ${esc(o.name||"khách")}</button>`;
+  return `<div class="orderCard"><b>${esc(o.item||"Món uống")}</b><div class="orderStatus">Khách: ${esc(o.name||"Người chơi")} · ${status}</div>${action}</div>`;
+ }).join(""):"Chưa có đơn hàng của bạn.";
+ $("ordersList").querySelectorAll("[data-brew-order]").forEach(b=>b.onclick=()=>brewOrder(b.dataset.brewOrder));
+ $("ordersList").querySelectorAll("[data-deliver-order]").forEach(b=>b.onclick=()=>deliverOrder(b.dataset.deliverOrder));
+}
+async function brewOrder(id){
+ if(players[me.uid]?.role!=="seller"||brewBusy)return;
+ const order=roomData?.orders?.[id];if(!order||order.status!=="pending")return;
+ brewBusy=true;const secs=3+Math.floor(Math.random()*3);
+ try{for(let n=secs;n>0;n--){say("brewTimer",`☕ Đang pha ${order.item}... ${n} giây`);await new Promise(r=>setTimeout(r,1000))}
+ await roomRef.child("orders/"+id).update({status:"ready",servedBy:profile.name});
+ say("brewTimer","✨ Pha xong rồi! Vào mục Đơn hàng và bấm Giao món cho khách.");
+ }catch(e){alert("Không cập nhật được đơn: "+e.message)}
+ finally{brewBusy=false}
+}
+async function deliverOrder(id){
+ if(players[me.uid]?.role!=="seller")return;
+ const order=roomData?.orders?.[id];if(!order||order.status!=="ready")return;
+ try{await roomRef.child("orders/"+id).update({status:"delivered",deliveredBy:profile.name,deliveredAt:Date.now()});sfx("deliver");say("brewTimer","💗 Đã giao món cho "+(order.name||"khách")+"!")}
+ catch(e){alert("Chưa giao được món: "+e.message)}
+}
+$("serveBtn").onclick=()=>{if(players[me.uid]?.role!=="seller")return alert("Chỉ người bán mới pha chế.");const pending=Object.entries(roomData?.orders||{}).find(([id,o])=>o.status==="pending");if(!pending)return alert("Chưa có đơn chờ pha chế. Khách hãy gọi món trước nhé.");brewOrder(pending[0])};
 $("starPicker").onclick=e=>{let r=e.target.getBoundingClientRect(),n=Math.max(1,Math.min(5,Math.ceil((e.clientX-r.left)/ (r.width/5))));star=n;$("starPicker").textContent="★".repeat(n)+"☆".repeat(5-n)};
 $("sendReview").onclick=()=>{let text=$("reviewText").value.trim();roomRef.child("reviews").push({name:profile.name,uid:me.uid,stars:star,text:text.slice(0,200),at:Date.now()});$("reviewText").value="";alert("Cảm ơn bạn đã đánh giá quán!")};
 function renderReviews(){let arr=Object.values(roomData?.reviews||{}).slice(-5);$("reviews").innerHTML=arr.map(r=>`<div class="msg">${"★".repeat(r.stars||5)}${"☆".repeat(5-(r.stars||5))} · <b>${esc(r.name)}</b><br>${esc(r.text||"Rất dễ thương!")}</div>`).join("")||"Chưa có đánh giá."}
-$("sitBtn").onclick=()=>{seat=seat===null?0:null;updateMy({sitting:seat!==null});draw()};
-document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>move(b.dataset.move));
-function move(dir){let p=players[me.uid]||{x:360,y:400};let d={up:[0,-18],down:[0,18],left:[-18,0],right:[18,0]}[dir];let x=Math.max(55,Math.min(665,(p.x||360)+d[0])),y=Math.max(235,Math.min(460,(p.y||400)+d[1]));updateMy({x,y,sitting:false});seat=null}
+function stopMove(){if(moveTimer){clearInterval(moveTimer);moveTimer=null}}
 function updateMy(obj){if(roomRef)roomRef.child("members/"+me.uid).update(obj)}
 const canvas=$("world"),ctx=canvas.getContext("2d");
 function round(x,y,w,h,r,c,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
@@ -109,7 +145,14 @@ round(515,18,175,36,14,"#fff7e9","#c18a70");ctx.fillStyle="#795448";ctx.font="bo
 }
 function drawPerson(x,y,color,name,sitting,isMe){ctx.save();ctx.fillStyle="#00000018";ctx.beginPath();ctx.ellipse(x,y+14,18,6,0,0,Math.PI*2);ctx.fill();if(sitting){round(x-15,y-6,30,19,8,"#9d6a4f")}round(x-12,y-27,24,28,9,color,"#86584b");ctx.beginPath();ctx.arc(x,y-37,13,0,Math.PI*2);ctx.fillStyle="#f7cbb0";ctx.fill();ctx.fillStyle="#65433b";ctx.beginPath();ctx.arc(x-4,y-39,2,0,7);ctx.arc(x+4,y-39,2,0,7);ctx.fill();ctx.fillStyle="#6b4540";ctx.font="11px system-ui";ctx.textAlign="center";ctx.fillText((isMe?"★ ":"")+name.slice(0,12),x,y-55);ctx.restore()}
 function startGuests(){guests=[];let names=["Miu","Hana","Bảo","Mochi","Luna","Sữa"];let i=0;setInterval(()=>{if(!roomId||guests.length>=4)return;let n=names[i++%names.length];guests.push({x:55+Math.random()*600,y:300+Math.random()*120,color:palettes[i%palettes.length],name:n,sitting:false,life:0});draw()},7000);setInterval(()=>{guests.forEach(g=>{g.life++;if(g.life%3===0)g.sitting=!g.sitting;if(g.life>18)g.leave=true});guests=guests.filter(g=>!g.leave);draw()},3500)}
-canvas.addEventListener("pointerdown",e=>{if(!roomId)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*720,y=(e.clientY-r.top)/r.height*500;updateMy({x:Math.max(40,Math.min(680,x)),y:Math.max(260,Math.min(470,y)),sitting:false})});
-let audio=null;function ambient(){if(audio)return;try{let A=window.AudioContext||window.webkitAudioContext;audio=new A();let master=audio.createGain();master.gain.value=.025;master.connect(audio.destination);[261.6,329.6,392,493.9].forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=f;g.gain.value=.15/(i+1);o.connect(g);g.connect(master);o.start()})}catch(e){}}
-document.addEventListener("pointerdown",ambient,{once:true});
+
+let audioCtx=null,musicOn=false,soundOn=true,musicTimer=null,musicStep=0;
+function audioReady(){try{if(!audioCtx){let A=window.AudioContext||window.webkitAudioContext;audioCtx=new A()}if(audioCtx.state==="suspended")audioCtx.resume();return true}catch(e){return false}}
+function tone(freq,duration=.35,volume=.035,type="sine",delay=0){if(!audioCtx||!soundOn)return;let t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.03)}
+function sfx(kind){if(!audioReady()||!soundOn)return;let notes={tap:[660],order:[784,988],brew:[523,659,784],deliver:[659,784,1047],chat:[587,784]}[kind]||[660];notes.forEach((n,i)=>tone(n,.22,.045,"sine",i*.11))}
+const melody=[523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46,523.25,587.33,659.25,523.25,440,523.25,659.25,587.33];
+function musicTick(){if(!musicOn||!audioCtx)return;let n=melody[musicStep%melody.length];tone(n,.62,.018,"sine");if(musicStep%4===0)tone(n/2,.9,.009,"triangle");musicStep++;musicTimer=setTimeout(musicTick,650)}
+function setMusic(on){musicOn=on;$('musicBtn').textContent=on?"♫ Nhạc: Bật":"♫ Nhạc: Tắt";if(on){if(audioReady())musicTick()}else if(musicTimer){clearTimeout(musicTimer);musicTimer=null}}
+$('musicBtn').onclick=()=>{audioReady();setMusic(!musicOn);sfx('tap')};$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?"🔔 Âm thanh: Bật":"🔕 Âm thanh: Tắt";if(soundOn)sfx('tap')};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&musicTimer){clearTimeout(musicTimer);musicTimer=null}else if(!document.hidden&&musicOn&&audioReady())musicTick()});
 </script></body></html>
