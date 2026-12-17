@@ -43,3 +43,9 @@ firebase init hosting
 # public directory: thư mục chứa index.html
 firebase deploy --only hosting
 ```
+
+
+Bản Cozy Cafe v3:
+- Đã thay cảnh trong game bằng hình quán cà phê góc nhìn từ phía sau quầy bán hàng.
+- Góc nhìn cố định, người chơi không cần di chuyển; quầy phục vụ luôn ở tiền cảnh.
+- Khi tải lên GitHub, nhớ tải cả thư mục assets/cafe_counter_view.jpg cùng index.html.
