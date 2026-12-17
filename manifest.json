@@ -1,0 +1,9 @@
+{
+  "name": "MyCaRu Mobile Cafe",
+  "short_name": "MyCaRu",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4e4d5",
+  "theme_color": "#f7e7d7",
+  "icons": []
+}
