@@ -124,7 +124,7 @@ function updateMy(obj){if(roomRef)roomRef.child("members/"+me.uid).update(obj)}
 const canvas=$("world"),ctx=canvas.getContext("2d");
 function round(x,y,w,h,r,c,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
 const cafeBackdrop=new Image();
-cafeBackdrop.src="assets/cafe_counter_view.jpg";
+cafeBackdrop.src="cafe_counter_view.jpg";
 cafeBackdrop.onload=()=>draw();
 function draw(){
  if(!ctx)return;
